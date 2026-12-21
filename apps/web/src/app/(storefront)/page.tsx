@@ -74,7 +74,7 @@ export default function StorefrontPage() {
               { icon: MessageSquare, title: 'Live Vendor Chat', desc: 'Negotiate, ask questions, and resolve queries directly with shop owners using real-time socket chat.' },
               { icon: Zap, title: 'Dynamic Product Catalog', desc: 'Lightning-fast inventory management with instant stock sync across the entire platform.' },
               { icon: TrendingUp, title: 'Seamless Order Management', desc: 'Advanced order tracking and fulfillment workflows designed for high-volume transactions.' },
-              { icon: CreditCard, title: 'Multi-Gateway Payments', desc: 'Securely process payments instantly through integrated global payment gateways.' }
+              { icon: CreditCard, title: 'Secure Stripe Checkout', desc: 'Fast, reliable card and digital wallet payments powered by end-to-end Stripe integration.' }
             ].map((feature, i) => (
               <div key={i} className="w-full md:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] group relative p-8 md:p-10 rounded-[2.5rem] bg-white/[0.01] border border-white/[0.03] hover:bg-white/[0.02] hover:border-white/[0.08] transition-all duration-700 overflow-hidden flex flex-col justify-between shadow-[0_0_0_rgba(0,0,0,0)] hover:shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)]">
                 <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
