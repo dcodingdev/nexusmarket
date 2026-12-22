@@ -25,7 +25,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  const redirect = searchParams.get('redirect');
+  const redirect = searchParams.get('redirect') || searchParams.get('callbackUrl');
   const safeRedirect = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : null;
   
   useEffect(() => {
