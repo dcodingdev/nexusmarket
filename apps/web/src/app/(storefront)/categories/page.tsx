@@ -27,7 +27,7 @@ export default function CategoriesPage() {
         {categories.map((category) => (
           <Link 
             key={category.name} 
-            href={`/products?category=${encodeURIComponent(category.name.toLowerCase())}`}
+            href={`/products?category=${encodeURIComponent(category.name)}`}
             className="group flex flex-col items-center justify-center p-8 rounded-2xl border border-border bg-card hover:border-primary/50 hover:shadow-md transition-all"
           >
             <div className={`p-4 rounded-full mb-4 transition-transform group-hover:scale-110 ${category.color}`}>

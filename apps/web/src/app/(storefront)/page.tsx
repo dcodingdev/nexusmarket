@@ -116,7 +116,9 @@ export default function StorefrontPage() {
             ) : productsData?.docs && productsData.docs.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
                 {productsData.docs.map(product => (
-                  <ProductCard key={product._id} product={{ ...product, id: product._id } as any} />
+                  <Link key={product._id} href={`/product/${product._id}`} className="block">
+                    <ProductCard product={{ ...product, id: product._id } as any} />
+                  </Link>
                 ))}
               </div>
             ) : (

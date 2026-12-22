@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { User } from './user.model.js';
 import logger from '@repo/logger';
+import { signTokenPair } from '../auth/auth.service.js';
+import { cookieOptions } from '../auth/auth.controller.js';
 
 export const getProfile = async (req: Request, res: Response) => {
   try {
@@ -81,7 +83,10 @@ export const upgradeToVendor = async (req: Request, res: Response) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ success: true, data: updatedUser, message: 'Successfully upgraded to Vendor' });
+    const { accessToken, refreshToken } = signTokenPair(updatedUser);
+    res.cookie('refreshToken', refreshToken, cookieOptions);
+
+    res.json({ success: true, data: updatedUser, accessToken, message: 'Successfully upgraded to Vendor' });
   } catch (error) {
     logger.error({ err: error }, 'Upgrade to Vendor Error');
     res.status(500).json({ message: 'Failed to upgrade to vendor' });

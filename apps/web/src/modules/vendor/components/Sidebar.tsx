@@ -13,7 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  ExternalLink
+  ExternalLink,
+  ShoppingBag
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ import { Button } from '@/components/ui/button';
 const navItems = [
   { name: 'Dashboard', href: '/vendor', icon: LayoutDashboard },
   { name: 'Inventory', href: '/vendor/inventory', icon: Package },
+  { name: 'Orders', href: '/vendor/orders', icon: ShoppingBag },
   { name: 'Messages', href: '/vendor/chat', icon: MessageSquare },
   { name: 'Billing', href: '/vendor/billing', icon: Receipt },
   { name: 'Settings', href: '/vendor/settings', icon: Settings },

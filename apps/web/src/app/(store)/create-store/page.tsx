@@ -34,7 +34,7 @@ const STEPS = [
 export default function CreateStorePage() {
   const [currentStep, setCurrentStep] = useState(1);
   const router = useRouter();
-  const { user, updateUser, accessToken } = useAuthStore();
+  const { user, updateUser, setAuth } = useAuthStore();
   
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(storeSchema),
@@ -70,12 +70,18 @@ export default function CreateStorePage() {
         body: JSON.stringify(data)
       });
       
-      // 2. Refresh the token to get the updated role
-      // But wait, our apiClient manages token injection automatically!
-      // authClient.refresh is used internally, or we can just fetch it manually if needed.
-      // We need to update our local user store
+      // 2. Use fresh token from response (or refresh session) so JWT carries the new vendor role
       if (res.success && res.data) {
-        updateUser(res.data);
+        if (res.accessToken) {
+          setAuth(res.data, res.accessToken);
+        } else {
+          try {
+            const refreshData = await authClient.refresh();
+            setAuth(res.data, refreshData.accessToken);
+          } catch {
+            updateUser(res.data);
+          }
+        }
       }
       
       toast.success("Congratulations! Your store is now live.");

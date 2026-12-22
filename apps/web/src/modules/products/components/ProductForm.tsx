@@ -16,6 +16,7 @@ const productSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   price: z.number().positive("Price must be a positive number"),
+  initialStock: z.number().int().min(0, "Stock must be 0 or greater").optional(),
   category: z.string().min(1, "Please select a category"),
   imageUrl: z.string().url("Please enter a valid image URL").optional().or(z.literal("")),
 });
@@ -47,6 +48,7 @@ export function ProductForm({ initialData, onSubmit, isLoading }: ProductFormPro
       name: '',
       description: '',
       price: 0,
+      initialStock: 10,
       category: '',
       imageUrl: '',
     },
@@ -67,7 +69,7 @@ export function ProductForm({ initialData, onSubmit, isLoading }: ProductFormPro
         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className={initialData ? "grid grid-cols-2 gap-4" : "grid grid-cols-3 gap-4"}>
         <div className="space-y-2">
           <Label htmlFor="price">Price ($)</Label>
           <Input 
@@ -80,6 +82,20 @@ export function ProductForm({ initialData, onSubmit, isLoading }: ProductFormPro
           />
           {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
         </div>
+        {!initialData && (
+          <div className="space-y-2">
+            <Label htmlFor="initialStock">Initial Stock</Label>
+            <Input
+              id="initialStock"
+              type="number"
+              min="0"
+              placeholder="10"
+              {...register('initialStock', { valueAsNumber: true })}
+              className={errors.initialStock ? "border-destructive" : ""}
+            />
+            {errors.initialStock && <p className="text-xs text-destructive">{errors.initialStock.message}</p>}
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
           <Select 
@@ -90,6 +106,14 @@ export function ProductForm({ initialData, onSubmit, isLoading }: ProductFormPro
               <SelectValue placeholder="Select Category" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="Electronics">Electronics</SelectItem>
+              <SelectItem value="Clothing">Clothing</SelectItem>
+              <SelectItem value="Home & Garden">Home &amp; Garden</SelectItem>
+              <SelectItem value="Food & Beverage">Food &amp; Beverage</SelectItem>
+              <SelectItem value="Books">Books</SelectItem>
+              <SelectItem value="Music">Music</SelectItem>
+              <SelectItem value="Gaming">Gaming</SelectItem>
+              <SelectItem value="Sports">Sports</SelectItem>
               <SelectItem value="Handmade">Handmade</SelectItem>
               <SelectItem value="Vintage">Vintage</SelectItem>
               <SelectItem value="Supplies">Supplies</SelectItem>

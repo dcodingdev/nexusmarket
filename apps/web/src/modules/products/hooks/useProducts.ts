@@ -27,17 +27,18 @@ interface ProductsResponse {
   totalPages: number;
 }
 
-export function useProducts(params: { page?: number; limit?: number; search?: string } = {}) {
-  const { page = 1, limit = 10, search = '' } = params;
+export function useProducts(params: { page?: number; limit?: number; search?: string; category?: string } = {}) {
+  const { page = 1, limit = 10, search = '', category = '' } = params;
 
   return useQuery<ProductsResponse>({
-    queryKey: ['products', { page, limit, search }],
+    queryKey: ['products', { page, limit, search, category }],
     queryFn: () => {
       const queryParams = new URLSearchParams({
         page: page.toString(),
         limit: limit.toString(),
       });
       if (search) queryParams.append('search', search);
+      if (category) queryParams.append('category', category);
       
       return apiClient<ProductsResponse>(`/products?${queryParams.toString()}`);
     },

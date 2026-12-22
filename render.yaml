@@ -86,6 +86,8 @@ services:
         sync: false
       - key: RABBITMQ_URL
         sync: false
+      - key: STOCK_SERVICE_URL
+        sync: false
 
   # ============================================================
   # PAYMENT SERVICE
@@ -135,6 +137,8 @@ services:
       - key: JWT_ACCESS_SECRET
         sync: false
       - key: RABBITMQ_URL
+        sync: false
+      - key: FRONTEND_URL
         sync: false
       - key: REDIS_URL
         fromService:

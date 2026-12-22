@@ -4,17 +4,28 @@ import { useProducts } from '@/modules/products/hooks/useProducts';
 import { MasonryGrid } from '@/components/ui/MasonryGrid';
 import { ProductCard } from '@/modules/products/components/ProductCard';
 import { Input } from '@/components/ui/input';
-import { useState } from 'react';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function ProductsPage() {
-  const [search, setSearch] = useState('');
+function ProductsContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const initialSearch = searchParams.get('search') || '';
+  const urlCategory = searchParams.get('category') || '';
+
+  const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const limit = 6;
 
-  const { data, isLoading, error } = useProducts({ search, page, limit });
+  useEffect(() => {
+    setSearch(initialSearch);
+    setPage(1);
+  }, [initialSearch, urlCategory]);
+
+  const { data, isLoading, error } = useProducts({ search, category: urlCategory, page, limit });
 
   const products = data?.docs || [];
   const totalPages = data?.totalPages || 0;
@@ -37,7 +48,18 @@ export default function ProductsPage() {
           </p>
         </div>
         
-        <div className="flex gap-2 w-full md:w-auto max-w-md">
+        <div className="flex items-center gap-2 w-full md:w-auto max-w-md">
+          {urlCategory && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="gap-1.5 shrink-0"
+              onClick={() => router.push('/products')}
+            >
+              <span>{urlCategory}</span>
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          )}
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
@@ -159,6 +181,24 @@ export default function ProductsPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container mx-auto px-4 py-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="aspect-[4/5] animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <ProductsContent />
+    </Suspense>
   );
 }
 

@@ -30,6 +30,18 @@ export const registerUser = async (data: RegisterInput): Promise<User> => {
   return mapToUser(user);
 };
 
+export const signTokenPair = (user: { _id: any; role: string; name: string; email: string }) => {
+  const payload = {
+    _id: user._id.toString(),
+    role: user.role,
+    name: user.name,
+    email: user.email,
+  };
+  const accessToken = jwt.sign(payload, ACCESS_SECRET, { expiresIn: '15m' });
+  const refreshToken = jwt.sign(payload, REFRESH_SECRET, { expiresIn: '7d' });
+  return { accessToken, refreshToken };
+};
+
 // LOGIN + TOKEN GENERATION
 export const validateAndGenerateTokens = async (
   data: LoginInput
@@ -49,19 +61,7 @@ export const validateAndGenerateTokens = async (
     throw new Error('Your account has been suspended');
   }
 
-  const accessToken = jwt.sign(
-    { _id: user._id.toString(), role: user.role, name: user.name,   
-    email: user.email  },
-    ACCESS_SECRET,
-    { expiresIn: '15m' }
-  );
-
-  const refreshToken = jwt.sign(
-    { _id: user._id.toString(), role: user.role, name: user.name,   
-    email: user.email  },
-    REFRESH_SECRET,
-    { expiresIn: '7d' }
-  );
+  const { accessToken, refreshToken } = signTokenPair(user);
 
   return {
     user: mapToUser(user),
@@ -80,17 +80,7 @@ export const refreshSession = async (
 
     if (!user) throw new Error('User not found');
 
-    const accessToken = jwt.sign(
-      { _id: user._id.toString(), role: user.role },
-      ACCESS_SECRET,
-      { expiresIn: '15m' }
-    );
-
-    const newRefreshToken = jwt.sign(
-      { _id: user._id.toString() },
-      REFRESH_SECRET,
-      { expiresIn: '7d' }
-    );
+    const { accessToken, refreshToken: newRefreshToken } = signTokenPair(user);
 
     return { accessToken, newRefreshToken };
   } catch (err) {
