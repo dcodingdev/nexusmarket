@@ -7,12 +7,14 @@ import type { NextRequest } from 'next/server';
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const refreshToken = request.cookies.get('refreshToken')?.value;
+  const sessionToken =
+    request.cookies.get('refreshToken')?.value ||
+    request.cookies.get('nexus_token')?.value;
 
   // 1. Redirect to login if accessing protected routes without a session
   const isProtectedRoute = pathname.startsWith('/vendor') || pathname.startsWith('/admin') || pathname.startsWith('/account');
   
-  if (isProtectedRoute && !refreshToken) {
+  if (isProtectedRoute && !sessionToken) {
     const url = new URL('/login', request.url);
     url.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(url);
@@ -20,12 +22,13 @@ export function middleware(request: NextRequest) {
 
   // 2. Role-based Routing (Partial decoding for routing logic)
   // In a real prod app, we'd use 'jose' to verify the JWT signature.
-  // For now, we extract the role from the token payload (base64) to handle redirects.
-  if (refreshToken) {
+  // For now, we extract the role from the token payload (base64url) to handle redirects.
+  if (sessionToken) {
     try {
-      const payloadBase64 = refreshToken.split('.')[1];
+      const payloadBase64 = sessionToken.split('.')[1];
       if (payloadBase64) {
-        const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString());
+        const normalized = payloadBase64.replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(normalized));
         const userRole = payload.role;
 
         // Vendor Portal Guard
