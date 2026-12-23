@@ -4,31 +4,37 @@ import { publishEvent, RMQ_NAMES } from "@repo/rabbitmq";
 import crypto from "crypto";
 import logger from "@repo/logger";
 
+const getClientUrl = () => {
+  const raw = (process.env.CLIENT_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+  return raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+};
+
 export const createStripeSession = async (amount: number, currency: string, orderId: string, customerId: string) => {
-  try {
-    return await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: currency,
-            product_data: {
-              name: 'Order ' + orderId,
-            },
-            unit_amount: Math.round(amount * 100),
-          },
-          quantity: 1,
-        },
-      ],
-      mode: 'payment',
-      success_url: `${process.env.CLIENT_URL || 'http://localhost:3000'}/checkout/success?payment_intent={CHECKOUT_SESSION_ID}&redirect_status=succeeded&gateway=STRIPE`,
-      cancel_url: `${process.env.CLIENT_URL || 'http://localhost:3000'}/checkout`,
-      metadata: { orderId, customerId },
-    });
-  } catch (error: any) {
-    logger.warn({ err: error.message || error, code: error.code, type: error.type }, "Stripe API failed or keys missing, using mock response");
-    return { id: `session_mock_${Date.now()}`, url: `${process.env.CLIENT_URL || 'http://localhost:3000'}/mock-checkout`, amount: Math.round(amount * 100), currency };
+  const clientUrl = getClientUrl();
+  if (!process.env.STRIPE_SECRET_KEY) {
+    logger.warn("STRIPE_SECRET_KEY is not set, using mock response");
+    return { id: `session_mock_${Date.now()}`, url: `${clientUrl}/mock-checkout`, amount: Math.round(amount * 100), currency };
   }
+
+  return await stripe.checkout.sessions.create({
+    payment_method_types: ['card'],
+    line_items: [
+      {
+        price_data: {
+          currency: currency,
+          product_data: {
+            name: 'Order ' + orderId,
+          },
+          unit_amount: Math.round(amount * 100),
+        },
+        quantity: 1,
+      },
+    ],
+    mode: 'payment',
+    success_url: `${clientUrl}/checkout/success?payment_intent={CHECKOUT_SESSION_ID}&redirect_status=succeeded&gateway=STRIPE`,
+    cancel_url: `${clientUrl}/checkout`,
+    metadata: { orderId, customerId },
+  });
 };
 
 export const finalizePayment = async (transactionId: string) => {

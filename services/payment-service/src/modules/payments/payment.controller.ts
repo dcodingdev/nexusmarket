@@ -82,3 +82,22 @@ export const confirmMockPayment = async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// VERIFY STRIPE CHECKOUT SESSION (fallback/immediate confirmation alongside webhook)
+export const verifyStripeSession = async (req: Request, res: Response) => {
+  const { sessionId } = req.body;
+  if (!sessionId || typeof sessionId !== "string") {
+    return res.status(400).json({ success: false, message: "sessionId is required" });
+  }
+
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    if (session.payment_status === "paid") {
+      await paymentService.finalizePayment(session.id);
+      return res.status(200).json({ success: true, paid: true });
+    }
+    return res.status(200).json({ success: true, paid: false, status: session.payment_status });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};

@@ -1,22 +1,46 @@
 "use client";
 
-import { useEffect, Suspense } from "react";
+import { useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, ShoppingBag, ArrowRight, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useCartStore } from "@/stores/cart-store";
+import { apiClient } from "@/core/api/client";
+import { useAuthStore } from "@/store/useAuthStore";
 
 function SuccessContent() {
   const searchParams = useSearchParams();
   const paymentIntent = searchParams.get("payment_intent");
   const redirectStatus = searchParams.get("redirect_status");
   const { clearCart } = useCartStore();
+  const { accessToken } = useAuthStore();
+  const verifiedRef = useRef(false);
 
   useEffect(() => {
     // Make sure cart is cleared upon landing on the success page
     clearCart();
   }, [clearCart]);
+
+  useEffect(() => {
+    if (
+      !paymentIntent ||
+      !accessToken ||
+      verifiedRef.current ||
+      paymentIntent.startsWith("pi_mock_") ||
+      paymentIntent.startsWith("session_mock_")
+    ) {
+      return;
+    }
+
+    verifiedRef.current = true;
+    apiClient("/payments/verify-session", {
+      method: "POST",
+      body: JSON.stringify({ sessionId: paymentIntent }),
+    }).catch((err) => {
+      console.error("Session verification error:", err);
+    });
+  }, [paymentIntent, accessToken]);
 
   return (
     <div className="max-w-md w-full mx-auto text-center space-y-8 p-8 border rounded-3xl bg-card/60 backdrop-blur-md shadow-2xl border-border/80 relative overflow-hidden">

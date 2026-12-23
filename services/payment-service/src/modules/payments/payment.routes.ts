@@ -27,7 +27,13 @@ router.route("/mock-confirm")
     paymentController.confirmMockPayment
   );
 
-// Optional: Webhook route (usually public, no authenticate middleware)
-// router.route("/webhook").post(paymentController.handleStripeWebhook);
+router.route("/verify-session")
+  .post(
+    authenticate,
+    paymentController.verifyStripeSession
+  );
+
+// Stripe Webhook (rawBody captured in server.ts for /webhook/stripe)
+router.route("/webhook/stripe").post(paymentController.handleStripeWebhook);
 
 export default router;
