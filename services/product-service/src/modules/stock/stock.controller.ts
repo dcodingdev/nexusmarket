@@ -28,25 +28,29 @@ export const updatePhysicalStock = async (req: Request, res: Response) => {
 
 /**
  * Reserve Stock
- * Atomic check to ensure availability before incrementing reserved quantity.
+ * Atomic check-and-increment to prevent overselling under concurrent requests.
  */
 export const reserveStock = async (req: Request, res: Response) => {
   try {
     const { productId } = req.params;
     const { amount } = req.body;
 
-    // Use findOne first to check business logic
-    const stock = await Stock.findOne({ productId });
+    const stock = await Stock.findOneAndUpdate(
+      {
+        productId,
+        $expr: { $gte: [{ $subtract: ["$quantity", "$reservedQuantity"] }, amount] },
+      },
+      { $inc: { reservedQuantity: amount } },
+      { returnDocument: 'after' }
+    );
 
-    if (!stock) return res.status(404).json({ success: false, message: "Stock record not found" });
-    
-    // Check if (Total - Reserved) is enough
-    if ((stock.quantity - stock.reservedQuantity) < amount) {
+    if (!stock) {
+      const exists = await Stock.exists({ productId });
+      if (!exists) {
+        return res.status(404).json({ success: false, message: "Stock record not found" });
+      }
       return res.status(400).json({ success: false, message: "Insufficient stock available" });
     }
-
-    stock.reservedQuantity += amount;
-    await stock.save();
 
     res.status(200).json({ success: true, data: stock });
   } catch (error: any) {
@@ -114,9 +118,11 @@ export const releaseReservation = async (req: Request, res: Response) => {
 
 /**
  * Batch Reserve Stock
- * Atomic check to ensure availability before incrementing reserved quantity for multiple items.
+ * Atomic per-item conditional update with rollback to prevent overselling under concurrency.
  */
 export const batchReserveStock = async (req: Request, res: Response) => {
+  const reservedItems: Array<{ productId: string; amount: number }> = [];
+
   try {
     const { items } = req.body; // Expects an array of { productId, amount }
 
@@ -124,35 +130,50 @@ export const batchReserveStock = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Items array is required" });
     }
 
-    // First check if all items have enough stock
-    const productIds = items.map((item: any) => item.productId);
-    const stocks = await Stock.find({ productId: { $in: productIds } });
-
-    const stockMap = new Map();
-    stocks.forEach((s: any) => stockMap.set(s.productId.toString(), s));
-
     for (const item of items) {
-      const stock = stockMap.get(item.productId.toString());
-      if (!stock) {
-        return res.status(404).json({ success: false, message: `Stock record not found for product ${item.productId}` });
-      }
-      if ((stock.quantity - stock.reservedQuantity) < item.amount) {
+      const updated = await Stock.findOneAndUpdate(
+        {
+          productId: item.productId,
+          $expr: { $gte: [{ $subtract: ["$quantity", "$reservedQuantity"] }, item.amount] },
+        },
+        { $inc: { reservedQuantity: item.amount } },
+        { returnDocument: 'after' }
+      );
+
+      if (!updated) {
+        if (reservedItems.length > 0) {
+          await Stock.bulkWrite(
+            reservedItems.map((r) => ({
+              updateOne: {
+                filter: { productId: r.productId, reservedQuantity: { $gte: r.amount } },
+                update: { $inc: { reservedQuantity: -r.amount } },
+              },
+            }))
+          );
+        }
+
+        const exists = await Stock.exists({ productId: item.productId });
+        if (!exists) {
+          return res.status(404).json({ success: false, message: `Stock record not found for product ${item.productId}` });
+        }
         return res.status(400).json({ success: false, message: `Insufficient stock available for product ${item.productId}` });
       }
+
+      reservedItems.push({ productId: String(item.productId), amount: item.amount });
     }
-
-    // All items passed validation, now perform a bulk write
-    const bulkOps = items.map((item: any) => ({
-      updateOne: {
-        filter: { productId: item.productId },
-        update: { $inc: { reservedQuantity: item.amount } }
-      }
-    }));
-
-    await Stock.bulkWrite(bulkOps);
 
     res.status(200).json({ success: true, message: "Batch stock reserved successfully" });
   } catch (error: any) {
+    if (reservedItems.length > 0) {
+      await Stock.bulkWrite(
+        reservedItems.map((r) => ({
+          updateOne: {
+            filter: { productId: r.productId, reservedQuantity: { $gte: r.amount } },
+            update: { $inc: { reservedQuantity: -r.amount } },
+          },
+        }))
+      ).catch((rbErr: any) => logger.error({ err: rbErr }, "Rollback failed in batchReserveStock"));
+    }
     res.status(500).json({ success: false, message: error.message });
   }
 };
