@@ -3,6 +3,7 @@
 **Production multi-vendor e-commerce platform — microservices, real-time inventory, live chat, and PPP-aware payments.**
 
 [![Live](https://img.shields.io/badge/status-live%20v1.0-brightgreen)](https://nexusmarket.vercel.app)
+[![Demo](https://img.shields.io/badge/demo-watch%20video-indigo?logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1Ki-wcupFxfyledSWPn3aFIvJOzuFX2Hj/view?usp=drivesdk)
 [![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%C2%B7%20Node.js%20%C2%B7%20MongoDB%20%C2%B7%20RabbitMQ-blue)](#tech-stack)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](#)
 
@@ -13,6 +14,16 @@
 NexusMarket lets customers browse and buy from multiple vendors in a single checkout. Vendors manage their own inventory, listings, and fulfillment. Admins moderate the marketplace.
 
 Three role-based portals. Five independent services. One monorepo.
+
+---
+
+## Demo Video
+
+[![Watch NexusMarket Demo](docs/demo-preview.png)](https://drive.google.com/file/d/1Ki-wcupFxfyledSWPn3aFIvJOzuFX2Hj/view?usp=drivesdk)
+
+**[▶ Play Full Demo Video (1:52) on Google Drive](https://drive.google.com/file/d/1Ki-wcupFxfyledSWPn3aFIvJOzuFX2Hj/view?usp=drivesdk)**
+
+Walkthrough covering the live deployment: Storefront & Category filtering → Vendor onboarding (`/create-store`) & multi-product ImageKit uploads → Customer search, cart & Stripe Hosted Checkout → Real-time Socket.IO buyer–seller chat → Order fulfillment → Admin portal analytics & moderation.
 
 ---
 
