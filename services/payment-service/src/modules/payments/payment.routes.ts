@@ -21,11 +21,13 @@ router.route("/process")
     paymentController.createPaymentSession
   );
 
-router.route("/mock-confirm")
-  .post(
-    authenticate,
-    paymentController.confirmMockPayment
-  );
+if (process.env.NODE_ENV !== "production") {
+  router.route("/mock-confirm")
+    .post(
+      authenticate,
+      paymentController.confirmMockPayment
+    );
+}
 
 router.route("/verify-session")
   .post(

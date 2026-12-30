@@ -30,15 +30,32 @@ export const getProfile = async (req: Request, res: Response) => {
 export const updateProfile = async (req: Request, res: Response) => {
   try {
     const userId = req.user?._id;
+    const { name, address } = req.body ?? {};
+    const updateFields: Record<string, any> = {};
+
+    if (typeof name === 'string' && name.trim()) {
+      updateFields.name = name.trim();
+    }
+
+    if (address && typeof address === 'object' && !Array.isArray(address)) {
+      const allowedAddressKeys = ['street', 'city', 'state', 'zip', 'country'] as const;
+      for (const key of allowedAddressKeys) {
+        if (typeof address[key] === 'string') {
+          updateFields[`address.${key}`] = address[key].trim();
+        }
+      }
+    }
+
+    if (Object.keys(updateFields).length === 0) {
+      return res.status(400).json({ message: 'No valid profile fields provided' });
+    }
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: req.body },
-      { 
-        // ❌ Change this: new: true 
-        // ✅ To this:
-        returnDocument: 'after', 
-        runValidators: true 
+      { $set: updateFields },
+      {
+        returnDocument: 'after',
+        runValidators: true,
       }
     ).select('-password -__v');
 

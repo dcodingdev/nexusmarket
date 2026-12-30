@@ -36,3 +36,55 @@ export const authorize = (roles: UserRole[]): RequestHandler => {
 };
 
 export const attachAuthenticatedUser: RequestHandler = authenticate;
+
+const getInternalSecret = (): string => {
+  const secret = process.env.INTERNAL_SERVICE_SECRET || process.env.JWT_ACCESS_SECRET;
+  if (secret) return secret;
+  return process.env.NODE_ENV === 'production' ? '' : 'access_secret';
+};
+
+export const createInternalServiceHeaders = (serviceName: string): Record<string, string> => {
+  const secret = getInternalSecret();
+  if (!secret) {
+    throw new Error('INTERNAL_SERVICE_SECRET or JWT_ACCESS_SECRET is required for internal service calls');
+  }
+  const token = jwt.sign(
+    { type: 'internal_service', service: serviceName },
+    secret,
+    {
+      expiresIn: '60s',
+      audience: 'nexusmarket-internal',
+      issuer: serviceName,
+    }
+  );
+  return { 'x-internal-token': token };
+};
+
+export const authenticateInternalService: RequestHandler = (req, res, next) => {
+  const token = req.headers['x-internal-token'];
+  if (!token || typeof token !== 'string') {
+    res.status(401).json({ success: false, message: 'Unauthorized: Internal service token required' });
+    return;
+  }
+
+  const secret = getInternalSecret();
+  if (!secret) {
+    res.status(500).json({ success: false, message: 'Internal authentication misconfigured' });
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret, { audience: 'nexusmarket-internal' }) as {
+      type?: string;
+      service?: string;
+    };
+    if (decoded.type !== 'internal_service' || !decoded.service) {
+      res.status(403).json({ success: false, message: 'Forbidden: Invalid internal service token' });
+      return;
+    }
+    (req as any).internalService = decoded.service;
+    next();
+  } catch {
+    res.status(403).json({ success: false, message: 'Forbidden: Invalid internal service token' });
+  }
+};

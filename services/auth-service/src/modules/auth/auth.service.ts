@@ -70,7 +70,7 @@ export const validateAndGenerateTokens = async (
   };
 };
 
-// REFRESH SESSION (Kept as is, added error handling)
+// REFRESH SESSION
 export const refreshSession = async (
   token: string
 ): Promise<{ accessToken: string; newRefreshToken: string }> => {
@@ -80,10 +80,17 @@ export const refreshSession = async (
 
     if (!user) throw new Error('User not found');
 
+    if ((user as any).isSuspended) {
+      throw new Error('Your account has been suspended');
+    }
+
     const { accessToken, refreshToken: newRefreshToken } = signTokenPair(user);
 
     return { accessToken, newRefreshToken };
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.message === 'Your account has been suspended') {
+      throw err;
+    }
     throw new Error('Invalid or expired refresh token');
   }
 };

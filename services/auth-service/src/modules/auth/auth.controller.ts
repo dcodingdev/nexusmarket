@@ -45,7 +45,11 @@ export const refresh = async (req: Request, res: Response) => {
     const { accessToken, newRefreshToken } = await AuthService.refreshSession(token);
     res.cookie('refreshToken', newRefreshToken, cookieOptions);
     res.json({ accessToken });
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.message === 'Your account has been suspended') {
+      res.clearCookie('refreshToken', cookieOptions);
+      return res.status(403).json({ message: error.message });
+    }
     res.status(403).json({ message: 'Invalid refresh token' });
   }
 };

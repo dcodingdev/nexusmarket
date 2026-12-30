@@ -4,7 +4,7 @@ export const OrderItemSchema = z.object({
   product: z.string().min(1, "Product ID is required"),
   vendor: z.string().min(1, "Vendor ID is required").optional(),
   quantity: z.number().int().positive("Quantity must be positive"),
-  priceAtPurchase: z.number().positive("Price must be positive"),
+  priceAtPurchase: z.number().positive("Price must be positive").optional(),
 });
 
 export const CreateOrderSchema = z.object({

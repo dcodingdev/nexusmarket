@@ -118,6 +118,10 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      - key: ORDER_SERVICE_URL
+        value: https://nexusmarket-order.onrender.com/api/orders
+      - key: GATEWAY_COUNTRY_SECRET
+        sync: false
 
   # ============================================================
   # CHAT SERVICE
@@ -169,3 +173,5 @@ services:
         value: nexusmarket-payment.onrender.com
       - key: CHAT_SERVICE_URL
         value: nexusmarket-chat.onrender.com
+      - key: GATEWAY_COUNTRY_SECRET
+        sync: false

@@ -12,6 +12,9 @@ const getClientUrl = () => {
 export const createStripeSession = async (amount: number, currency: string, orderId: string, customerId: string) => {
   const clientUrl = getClientUrl();
   if (!process.env.STRIPE_SECRET_KEY) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("STRIPE_SECRET_KEY is required in production");
+    }
     logger.warn("STRIPE_SECRET_KEY is not set, using mock response");
     return { id: `session_mock_${Date.now()}`, url: `${clientUrl}/mock-checkout`, amount: Math.round(amount * 100), currency };
   }

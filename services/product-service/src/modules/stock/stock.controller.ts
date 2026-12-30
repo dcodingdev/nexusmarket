@@ -1,5 +1,7 @@
 import { Request, Response } from "express";
 import { Stock } from "./stock.model.js";
+import { Product } from "../products/product.model.js";
+import { UserRole } from "@repo/types";
 import logger from "@repo/logger";
 
 /**
@@ -10,6 +12,17 @@ export const updatePhysicalStock = async (req: Request, res: Response) => {
   try {
     const { productId } = req.params;
     const { quantity, lowStockThreshold } = req.body;
+
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+
+    const isOwner = product.vendor.id.toString() === req.user?._id?.toString();
+    const isAdmin = req.user?.role === UserRole.ADMIN;
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: "Forbidden: You do not own this product" });
+    }
 
     const stock = await Stock.findOneAndUpdate(
       { productId },

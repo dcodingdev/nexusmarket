@@ -51,6 +51,14 @@ export const conversationService = {
         return conversation;
     },
 
+    async assertParticipant(conversationId: string, userId: string): Promise<Conversation> {
+        const conversation = await this.getConversationById(conversationId);
+        if (!conversation.participantIds.includes(userId)) {
+            throw new HttpError(403, 'Unauthorized');
+        }
+        return conversation;
+    },
+
     async listConversation(filter: ConversationFilter): Promise<{ data: ConversationSummary[], pagination: any }> {
         const page = filter.page || 1;
         const limit = filter.limit || 10;

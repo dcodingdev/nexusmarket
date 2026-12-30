@@ -1,4 +1,6 @@
 import logger from "@repo/logger";
+import { HttpError } from "@repo/common";
+import { conversationService } from "@/modules/conversation/conversation.service";
 import { messageService } from "@/modules/message/message.service";
 import type { TypedSocket, TypedServer } from "./socket.types";
 
@@ -10,9 +12,24 @@ export function registerSocketHandlers(io: TypedServer, socket: TypedSocket): vo
   socket.join(`user:${user._id}`);
 
   // --- Room Management ---
-  socket.on("join_room", ({ conversationId }) => {
-    socket.join(conversationId);
-    logger.info({ userId: user._id, conversationId }, "User joined room");
+  socket.on("join_room", async ({ conversationId }) => {
+    try {
+      if (!conversationId) {
+        socket.emit("error", "Conversation ID is required");
+        return;
+      }
+
+      await conversationService.assertParticipant(conversationId, user._id);
+      socket.join(conversationId);
+      logger.info({ userId: user._id, conversationId }, "User joined room");
+    } catch (err) {
+      logger.warn({ err, userId: user._id, conversationId }, "Unauthorized or invalid join_room attempt");
+      const message =
+        err instanceof HttpError && err.statusCode === 404
+          ? "Conversation not found"
+          : "Unauthorized: You are not a participant in this conversation";
+      socket.emit("error", message);
+    }
   });
 
   socket.on("leave_room", ({ conversationId }) => {
@@ -46,12 +63,17 @@ export function registerSocketHandlers(io: TypedServer, socket: TypedSocket): vo
       logger.info({ conversationId, senderId: user._id }, "Message sent via socket");
     } catch (err) {
       logger.error({ err }, "Failed to send message via socket");
-      socket.emit("error", "Failed to send message. Please try again.");
+      const message =
+        err instanceof HttpError
+          ? err.message
+          : "Failed to send message. Please try again.";
+      socket.emit("error", message);
     }
   });
 
   // --- Typing Indicators ---
   socket.on("typing", ({ conversationId }) => {
+    if (!socket.rooms.has(conversationId)) return;
     socket.to(conversationId).emit("user_typing", {
       conversationId,
       userId: user._id,
@@ -59,6 +81,7 @@ export function registerSocketHandlers(io: TypedServer, socket: TypedSocket): vo
   });
 
   socket.on("stop_typing", ({ conversationId }) => {
+    if (!socket.rooms.has(conversationId)) return;
     socket.to(conversationId).emit("user_stopped_typing", {
       conversationId,
       userId: user._id,
@@ -67,6 +90,7 @@ export function registerSocketHandlers(io: TypedServer, socket: TypedSocket): vo
 
   // --- Read Receipts ---
   socket.on("mark_read", ({ conversationId, messageId }) => {
+    if (!socket.rooms.has(conversationId)) return;
     socket.to(conversationId).emit("message_read", {
       conversationId,
       messageId,

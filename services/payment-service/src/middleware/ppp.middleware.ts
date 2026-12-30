@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Request, Response, NextFunction } from "express";
 import { getPppMultiplier } from "../utils/pppData.js";
 
@@ -16,22 +17,32 @@ declare global {
 
 export const pppMiddleware = (req: Request, _res: Response, next: NextFunction) => {
   try {
-    // 1. Try to get country code from headers
-    // Vercel, Cloudflare, etc. often pass country in headers
-    const country =
-      (req.headers["x-vercel-ip-country"] as string) ||
-      (req.headers["cf-ipcountry"] as string) ||
-      (req.headers["x-country-code"] as string) || // Custom NGINX header
-      "US"; // Default to US or no discount
+    // Only trust country headers stamped by a verified gateway/edge secret.
+    // Arbitrary caller-supplied headers (x-vercel-ip-country, cf-ipcountry, x-country-code) are ignored.
+    const expectedSecret = (process.env.GATEWAY_COUNTRY_SECRET || process.env.INTERNAL_SERVICE_SECRET || "").trim();
+    const providedSecret = typeof req.headers["x-gateway-secret"] === "string" ? req.headers["x-gateway-secret"].trim() : "";
+
+    let country = "US";
+    if (
+      expectedSecret &&
+      providedSecret &&
+      expectedSecret.length === providedSecret.length &&
+      crypto.timingSafeEqual(Buffer.from(expectedSecret), Buffer.from(providedSecret))
+    ) {
+      const trustedCountry = req.headers["x-country-code"];
+      if (typeof trustedCountry === "string" && /^[a-zA-Z]{2}$/.test(trustedCountry.trim())) {
+        country = trustedCountry.trim().toUpperCase();
+      }
+    }
 
     const multiplier = getPppMultiplier(country);
-    
+
     // Calculate a display-friendly discount percentage (e.g., 0.6 multiplier = 40% discount)
     const discount = Math.round((1 - multiplier) * 100);
 
-    // 2. Attach to request
+    // Attach to request
     req.pppData = {
-      country: country.toUpperCase(),
+      country,
       multiplier,
       discount,
     };
