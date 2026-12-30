@@ -146,6 +146,8 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
+      - key: AUTH_SERVICE_URL
+        value: https://nexusmarket-auth.onrender.com
       - key: REDIS_URL
         fromService:
           name: nexusmarket-redis

@@ -1,9 +1,14 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '@repo/common'; // ✅ Clean workspace import
+import { authenticate, authorize, authenticateInternalService } from '@repo/common'; // ✅ Clean workspace import
 import { UserRole } from '@repo/types';
-import { getProfile, updateProfile, getAllUsers, toggleUserSuspension, upgradeToVendor } from './user.controller.js';
+import { getProfile, updateProfile, getAllUsers, toggleUserSuspension, upgradeToVendor, getSupportAgent } from './user.controller.js';
 
 const router: Router = Router();
+
+/**
+ * Internal service-to-service route to look up support admin ID
+ */
+router.get('/internal/support-agent', authenticateInternalService, getSupportAgent);
 
 /**
  * All routes here are protected. 

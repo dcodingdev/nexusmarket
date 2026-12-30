@@ -1,8 +1,22 @@
 import { Request, Response } from 'express';
 import { User } from './user.model.js';
+import { UserRole } from '@repo/types';
 import logger from '@repo/logger';
 import { signTokenPair } from '../auth/auth.service.js';
 import { cookieOptions } from '../auth/auth.controller.js';
+
+export const getSupportAgent = async (_req: Request, res: Response) => {
+  try {
+    const adminUser = await User.findOne({ role: UserRole.ADMIN, isSuspended: false }).select('_id name');
+    if (!adminUser) {
+      return res.status(404).json({ success: false, message: 'Support agent is currently offline.' });
+    }
+    res.json({ success: true, id: adminUser._id.toString() });
+  } catch (error) {
+    logger.error({ err: error }, 'Get Support Agent Error');
+    res.status(500).json({ success: false, message: 'Failed to resolve support agent' });
+  }
+};
 
 export const getProfile = async (req: Request, res: Response) => {
   try {

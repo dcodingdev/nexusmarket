@@ -1,13 +1,39 @@
-import { asyncHandler, HttpError } from '@repo/common';
+import { asyncHandler, HttpError, createInternalServiceHeaders } from '@repo/common';
 import { Request, Response } from 'express';
 import { conversationService } from './conversation.service';
 import {
     createConversationSchema,
     conversationIdParamsSchema,
-    listConversationsQuerySchema,
 } from '@repo/api-contracts';
 import { getAuthenticatedUser } from '@/utils/auth';
-import { mongoose } from '@repo/database';
+
+const getAuthServiceUrl = () => {
+    const raw = (process.env.AUTH_SERVICE_URL || 'http://auth-service:4001').trim().replace(/\/+$/, '');
+    return raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+};
+
+const resolveSupportAgentId = async (): Promise<string> => {
+    const configuredId = process.env.SUPPORT_ADMIN_ID?.trim();
+    if (configuredId) return configuredId;
+
+    const response = await fetch(`${getAuthServiceUrl()}/api/users/internal/support-agent`, {
+        headers: createInternalServiceHeaders('chat-service'),
+        signal: AbortSignal.timeout(10000),
+    });
+
+    if (response.status === 404) {
+        throw new HttpError(404, 'Support agent is currently offline.');
+    }
+    if (!response.ok) {
+        throw new HttpError(502, 'Unable to reach support directory.');
+    }
+
+    const data: any = await response.json();
+    if (!data?.id) {
+        throw new HttpError(404, 'Support agent is currently offline.');
+    }
+    return String(data.id);
+};
 
 const getValidatedId = (params: unknown): string => {
     const { id } = conversationIdParamsSchema.parse(params);
@@ -20,21 +46,13 @@ export const createConversationHandler = asyncHandler(async (req: Request, res: 
 
     let participantIds = [...payload.participantIds];
 
-    // Resolve "admin" or "support" placeholder to the actual admin user ID in DB
+    // Resolve "admin" or "support" placeholder to the actual admin user ID via auth-service
     const hasSupportPlaceholder = participantIds.some(id => id === "admin" || id === "support");
     if (hasSupportPlaceholder) {
-        const db = mongoose.connection.db;
-        if (!db) {
-            throw new HttpError(500, 'Database connection is not fully established');
-        }
-        const adminUser = await db.collection("users").findOne({ role: "admin" });
-        if (adminUser) {
-            participantIds = participantIds.map(id => 
-                (id === "admin" || id === "support") ? String(adminUser._id) : id
-            );
-        } else {
-            throw new HttpError(404, 'Support agent is currently offline.');
-        }
+        const supportAdminId = await resolveSupportAgentId();
+        participantIds = participantIds.map(id =>
+            (id === "admin" || id === "support") ? supportAdminId : id
+        );
     }
 
     const uniqueParticipantIds = Array.from(new Set([...participantIds, user._id]));

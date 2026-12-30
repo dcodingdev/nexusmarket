@@ -4,6 +4,7 @@ import express, { Application } from "express";
 import cors from "cors";
 import { createServer, Server } from "http";
 import logger from "@repo/logger";
+import { errorHandler } from "@repo/common";
 import { connectDatabase } from "@repo/database";
 import { connectRedis } from "@/clients/redis.client";
 import { getMongoClient } from "@/clients/mongo.client";
@@ -42,10 +43,10 @@ const start = async () => {
       logger.error({ err }, "⚠️ Redis connection failed, some chat features may be limited");
     });
 
-
     // Mount Modules
     app.use("/api/chat/conversations", conversationRoutes);
     app.use("/api/chat/conversations", messageRoutes); // Message routes are sub-resources of conversations
+    app.use(errorHandler);
 
     // Create HTTP server and attach Socket.io
     server = createServer(app);
